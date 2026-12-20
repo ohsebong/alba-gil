@@ -17,7 +17,7 @@
 <body>
 <header class="top">
   <div class="brand"><span class="logo">알</span><div><b>알바 길잡이</b><small>일자리 + 가는 길까지</small></div></div>
-  <button class="stage-btn" id="stageBtn"></button>
+  <span class="stage-btn">🎒 고등학생 전용</span>
 </header>
 
 <nav class="tabs" id="tabs">
@@ -87,6 +87,19 @@
 
 <!-- ② 추천 -->
 <section id="tab-reco" class="tab">
+  <div class="card">
+    <h2>고등학생이 쓸 수 있는 알바 앱</h2>
+    <p class="hint">청소년 가능 공고만 모아 보거나, 동네 가게 공고를 찾을 수 있어요.</p>
+    <div class="app-list">
+      <a class="app" target="_blank" rel="noopener" href="https://www.albamon.com/jobs/youth/after-school"><b>알바몬 · 청소년 알바</b><small>청소년 채용 공고만 모아 보기</small></a>
+      <a class="app" target="_blank" rel="noopener" href="https://www.alba.co.kr/Job/Professional/Youth"><b>알바천국 · 청소년 채용관</b><small>청소년 채용 공고만 모아 보기</small></a>
+      <a class="app" target="_blank" rel="noopener" href="https://www.daangn.com/kr/jobs/"><b>당근알바</b><small>우리 동네 가게가 직접 올린 공고</small></a>
+      <div class="app"><b>급구</b><small>하루짜리 알바 앱. 만 18세 이상만 받는 공고가 많아 지원 전에 나이 조건 확인</small>
+        <span class="btns"><a class="ghost" target="_blank" rel="noopener" href="https://apps.apple.com/kr/app/id1024369566">아이폰</a><a class="ghost" target="_blank" rel="noopener" href="https://play.google.com/store/search?q=%EA%B8%89%EA%B5%AC%20%EC%95%8C%EB%B0%94&c=apps">안드로이드</a></span></div>
+      <div class="app"><b>알바틴구</b><small>청소년 알바 커뮤니티 · 근로기준법 지키는 가게를 알바지도로 확인</small>
+        <span class="btns"><a class="ghost" target="_blank" rel="noopener" href="https://apps.apple.com/kr/app/id1464120770">아이폰</a><a class="ghost" target="_blank" rel="noopener" href="https://play.google.com/store/search?q=%EC%95%8C%EB%B0%94%ED%8B%B4%EA%B5%AC&c=apps">안드로이드</a></span></div>
+    </div>
+  </div>
   <div id="recoEmpty" class="empty">먼저 ① 내 조건에서 출발할 동을 골라 주세요.</div>
   <div id="recoBody">
     <div class="card">
@@ -103,15 +116,6 @@
         <button data-k="dong">동네</button>
       </div>
       <div id="placeList" class="place-list"></div>
-    </div>
-    <div class="card" id="collegeCard">
-      <h2>대학생이 되면</h2>
-      <div class="link-grid">
-        <a target="_blank" rel="noopener" href="https://soomgo.com/">숨고<small>과외·재능 연결</small></a>
-        <a target="_blank" rel="noopener" href="https://kmong.com/">크몽<small>디자인·번역·영상</small></a>
-        <a target="_blank" rel="noopener" href="https://www.kosaf.go.kr/">한국장학재단<small>국가근로장학</small></a>
-        <a target="_blank" rel="noopener" href="https://www.work24.go.kr/">고용24<small>공공 일자리</small></a>
-      </div>
     </div>
   </div>
 </section>

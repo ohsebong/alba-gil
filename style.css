@@ -15,7 +15,7 @@ a{color:inherit}
 .brand b{display:block;font-size:17px;letter-spacing:-.3px}
 .brand small{display:block;font-size:12px;opacity:.7}
 .logo{width:34px;height:34px;border-radius:10px;background:var(--pt);display:grid;place-items:center;font-weight:800;font-size:18px}
-.stage-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.stage-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:6px 12px;font-size:13px}
 
 .tabs{position:sticky;top:58px;z-index:999;display:flex;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
 .tabs button{flex:1;min-width:84px;border:0;background:none;padding:12px 6px;font-size:14px;color:var(--ink2);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
@@ -54,7 +54,6 @@ input:focus,select:focus{border-color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;cursor:pointer;font-size:14px}
 .chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.chips button.off-teen{opacity:.45}
 .chips.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .chips.days button{padding:8px 0;min-width:0}
 .field{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;white-space:nowrap}
@@ -96,6 +95,12 @@ input:focus,select:focus{border-color:var(--ink)}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
 .more{width:100%;margin-top:8px}
 
+.app-list{display:grid;gap:8px}
+.app{display:block;border:1px solid var(--line);border-radius:12px;padding:11px 12px;text-decoration:none}
+a.app:hover{border-color:var(--pt)}
+.app b{display:block;font-size:15px}
+.app small{display:block;color:var(--ink2);font-size:12.5px;margin:2px 0 0}
+.app .btns{margin-top:8px}
 .link-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .link-grid a{border:1px solid var(--line);border-radius:12px;padding:12px;text-decoration:none;font-weight:700}
 .link-grid a small{display:block;font-weight:400;color:var(--ink2);font-size:12px}

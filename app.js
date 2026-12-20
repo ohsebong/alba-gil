@@ -44,7 +44,7 @@ const searchDong = d => d.replace(/제?[\d·.,]+(가)?동$/, '동');
 const placeLabel = d => `${d.sido} ${sggLabel(d.sgg)} ${d.dong}`;
 
 /* ---------- 상태 ---------- */
-const DEF = { stage: 'teen', home: null, radiusIdx: 3, modes: ['walk', 'bus', 'subway'], maxMin: 40,
+const DEF = { home: null, radiusIdx: 3, modes: ['walk', 'bus', 'subway'], maxMin: 40,
   days: [0, 1, 2, 3, 4], tStart: '10:00', tEnd: '18:00', jobs: [], picked: null, placeK: 'station', cands: [] };
 let S;
 try { S = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { S = { ...DEF }; }
@@ -132,7 +132,7 @@ function timeTags() {
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1800); }
 function chipToggle(container, attr, arr, onChange) {
   container.addEventListener('click', e => {
-    const b = e.target.closest('button[data-' + attr + ']'); if (!b || b.classList.contains('off-teen')) return;
+    const b = e.target.closest('button[data-' + attr + ']'); if (!b || false) return;
     let v = b.dataset[attr]; if (/^\d+$/.test(v)) v = Number(v);
     const i = arr().indexOf(v); i >= 0 ? arr().splice(i, 1) : arr().push(v);
     b.classList.toggle('on', i < 0); onChange();
@@ -180,15 +180,6 @@ function searchStations(q, limit = 10) {
 function nearestDong(p) { let b = null, bd = 1e9; for (const d of DONGS) { const x = km(p, d); if (x < bd) { bd = x; b = d; } } return b; }
 
 /* ---------- 상단·탭 ---------- */
-function renderStage() {
-  $('#stageBtn').textContent = S.stage === 'teen' ? '🎒 고등학생 (만 18세 미만)' : '🎓 대학생·성인';
-}
-$('#stageBtn').addEventListener('click', () => {
-  S.stage = S.stage === 'teen' ? 'adult' : 'teen';
-  if (S.stage === 'teen') S.jobs = S.jobs.filter(j => JOB[j]?.teen);
-  save(); renderStage(); renderJobChips(); renderReco(); renderCands(); renderGuide();
-  toast(S.stage === 'teen' ? '청소년 근로 기준으로 바꿨어요' : '성인 기준으로 바꿨어요');
-});
 function showTab(name) {
   $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
   $$('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + name));
@@ -262,7 +253,7 @@ function renderDays() {
 function timeHint() {
   const s = toH(S.tStart), e = toH(S.tEnd);
   let msg = `일주일 최대 ${S.days.length}일 · 하루 ${Math.max(0, (e <= s ? e + 24 : e) - s)}시간 가능`;
-  if (S.stage === 'teen' && (e > 22 || s < 6 || e <= s)) msg += ' · ⚠️ 청소년은 밤 10시~아침 6시에 일할 수 없어요';
+  if ((e > 22 || s < 6 || e <= s)) msg += ' · ⚠️ 청소년은 밤 10시~아침 6시에 일할 수 없어요';
   $('#timeHint').textContent = msg;
 }
 chipToggle($('#dayChips'), 'day', () => S.days, () => { S.days.sort(); save(); timeHint(); });
@@ -271,22 +262,20 @@ $('#tEnd').addEventListener('change', e => { S.tEnd = e.target.value; save(); ti
 
 function renderJobChips() {
   $('#jobChips').innerHTML = JOBS.map(j => {
-    const off = S.stage === 'teen' && !j.teen;
-    return `<button data-job="${j.id}" class="${S.jobs.includes(j.id) ? 'on' : ''} ${off ? 'off-teen' : ''}" title="${off ? '만 18세 이상' : ''}">${j.icon} ${esc(j.name)}</button>`;
+    return `<button data-job="${j.id}" class="${S.jobs.includes(j.id) ? 'on' : ''}">${j.icon} ${esc(j.name)}</button>`;
   }).join('');
-  $('#candJob').innerHTML = JOBS.filter(j => j.kw !== '' || j.id === 'freelance').map(j => `<option value="${j.id}">${j.icon} ${esc(j.name)}${!j.teen ? ' (성인)' : ''}</option>`).join('') + '<option value="etc">기타</option>';
+  $('#candJob').innerHTML = JOBS.map(j => `<option value="${j.id}">${j.icon} ${esc(j.name)}</option>`).join('') + '<option value="etc">기타</option>';
 }
 chipToggle($('#jobChips'), 'job', () => S.jobs, () => { save(); });
 
 /* ---------- ② 추천 ---------- */
 function rankJobs() {
   const tags = timeTags();
-  return JOBS.filter(j => S.stage !== 'teen' || j.teen).map(j => {
+  return JOBS.map(j => {
     const hit = j.times.filter(t => tags.has(t)).length;
     let fit = hit / j.times.length;
-    if (S.stage === 'teen' && j.times.length === 1 && j.times[0] === 'night') fit = 0;
     const like = S.jobs.includes(j.id);
-    const cnt = j.kw && j.count !== false ? areaCount(j.id) : null, none = cnt === 0;
+    const cnt = areaCount(j.id), none = cnt === 0;
     return { j, fit, like, cnt, none, score: none ? -1 : fit + (like ? 1.2 : 0) };
   }).sort((a, b) => b.score - a.score);
 }
@@ -294,7 +283,6 @@ function renderReco() {
   const has = !!S.home;
   $('#recoEmpty').style.display = has ? 'none' : 'block';
   $('#recoBody').style.display = has ? 'block' : 'none';
-  $('#collegeCard').style.display = S.stage === 'teen' ? 'block' : 'none';
   if (!has) return;
   const ranked = rankJobs();
   const cur = ranked.find(r => r.j.id === S.picked);
@@ -328,13 +316,6 @@ function renderPlaces(more) {
   const job = JOB[S.picked];
   $('#pickedJob').textContent = job ? `· ${job.icon} ${job.name}` : '';
   const home = homePoint();
-  if (job && !job.kw) {
-    const box = job.id === 'freelance'
-      ? `<div class="link-grid"><a target="_blank" rel="noopener" href="https://kmong.com/">크몽<small>재능 판매 등록</small></a><a target="_blank" rel="noopener" href="https://soomgo.com/">숨고<small>고수로 가입</small></a></div>`
-      : `<div class="link-grid"><a target="_blank" rel="noopener" href="https://www.kosaf.go.kr/">한국장학재단<small>국가근로장학금 신청</small></a></div><p class="hint" style="margin-top:8px">교내 근로는 학교 홈페이지 공지도 함께 보세요.</p>`;
-    $('#placeList').innerHTML = `<p class="hint">이 일은 동네 상관없이 온라인으로 찾아요.</p>${box}`;
-    return;
-  }
   const raw = S.placeK === 'station'
     ? stationsInRadius().map(s => ({ name: s.name + '역', kwArea: s.name + '역', sub: (s.line || '') , lat: s.lat, lng: s.lng }))
     : dedupDongs(dongsInRadius()).map(d => ({ name: d.dong, kwArea: searchDong(d.dong), sub: sggLabel(d.sgg), lat: d.lat, lng: d.lng }));
@@ -405,7 +386,6 @@ $('#candForm').addEventListener('submit', e => {
 });
 
 function analyze(c) {
-  const teen = S.stage === 'teen';
   const s = toH(c.start), e0 = toH(c.end), e = e0 <= s ? e0 + 24 : e0;
   const span = e - s;
   const brk = span >= 8 ? 1 : span >= 4 ? 0.5 : 0; // 법정 휴게시간 (보통 무급)
@@ -435,7 +415,7 @@ function analyze(c) {
 
   // 청소년 기준
   const text = (c.name + ' ' + c.memo);
-  if (teen) {
+  {
     if (s < 6 || e > 22) add('bad', '🚫 청소년은 밤 10시~아침 6시 근무 금지 (본인 동의 + 노동부 인가가 있어야만 예외)');
     if (daily > 8) add('bad', `🚫 청소년은 하루 7시간까지 (합의해도 8시간까지) — 지금 ${daily}시간`);
     else if (daily > 7) add('warn', `⚠️ 청소년은 하루 7시간이 기본, 합의하면 1시간 더 — 지금 ${daily}시간`);
@@ -445,7 +425,6 @@ function analyze(c) {
     if (ban) add('bad', `🚫 '${ban}' — 청소년 고용이 금지·제한되는 업소일 수 있어요`);
     const risky = window.TEEN_RISKY.find(w => text.includes(w));
     if (risky) add('warn', `⚠️ '${risky}' — 청소년에게 위험하거나 제한될 수 있는 일이에요`);
-    if (JOB[c.job] && !JOB[c.job].teen) add('bad', `🚫 ${JOB[c.job].name}은(는) 보통 만 18세 이상만 뽑아요`);
   }
   // 시급
   const mw = minWageAt(), nw = nextWage();
@@ -499,16 +478,14 @@ $('#candList').addEventListener('click', e => {
 function renderGuide() {
   const mw = minWageAt(), nw = nextWage();
   const wageTxt = nw ? `${mw.from.slice(0, 4)}년 <b>${won(mw.wage)}</b> → ${nw.from.slice(0, 4)}년 1월 1일부터 <b>${won(nw.wage)}</b>` : `${mw.from.slice(0, 4)}년 <b>${won(mw.wage)}</b>`;
-  const teen = S.stage === 'teen';
   $('#guideBody').innerHTML = `
   <div class="card g-sec"><h3>💰 최저시급</h3><p>${wageTxt}<br><small class="hint">나이·학생 여부와 상관없이 똑같아요. 수습이라도 1년 미만 계약이거나 단순한 일이면 깎을 수 없어요.</small></p></div>
-  ${teen ? `
   <div class="card g-sec"><h3>🎒 청소년(만 15~18세 미만) 알바 규칙</h3><ul>
     <li><b>서류 2가지</b>: 가족관계증명서 + 부모님(친권자) 동의서를 가게에 내요.</li>
     <li><b>근무시간</b>: 하루 7시간, 일주일 35시간까지 (서로 합의하면 하루 1시간·주 5시간까지 더).</li>
     <li><b>밤 10시 ~ 아침 6시, 휴일 근무 금지</b> (본인 동의 + 고용노동부 인가가 있을 때만 예외).</li>
     <li><b>일할 수 없는 곳</b>: 술집·호프, 노래방, PC방, 숙박업소, 만화방·멀티방 등 청소년 고용 금지·제한 업소.</li>
-    <li>오토바이 배달처럼 위험한 일은 피하기.</li></ul></div>` : ''}
+    <li>오토바이 배달처럼 위험한 일은 피하기. 물류센터·택배 분류는 대부분 만 18세 이상만 뽑아요.</li></ul></div>
   <div class="card g-sec"><h3>📝 일 시작 전에 꼭</h3><ul>
     <li><b>근로계약서</b>를 쓰고 한 부 받아요 (시급, 일하는 시간, 쉬는 시간, 휴일, 일하는 곳, 하는 일). 안 써 주면 사장님이 벌금을 받는 일이에요.</li>
     <li><b>4시간 일하면 30분, 8시간이면 1시간</b> 쉬는 시간이 있어요 (보통 무급).</li>
@@ -527,7 +504,7 @@ function renderGuide() {
 }
 
 /* ---------- 시작 ---------- */
-renderStage(); renderHome(); renderModes(); renderDays(); renderJobChips(); renderCandDays();
+renderHome(); renderModes(); renderDays(); renderJobChips(); renderCandDays();
 fillTimes($('#cStart'), '10:00'); fillTimes($('#cEnd'), '16:00');
 initMap(); renderArea(true); renderGuide();
 if (S.home) renderReco();
