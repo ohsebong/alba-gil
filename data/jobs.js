@@ -1,5 +1,6 @@
 // 직종 정보 · 근로 기준 (2026-12-20 정리)
 // teen: true = 만 18세 미만도 할 수 있는 일, false = 성인(대학생)부터
+// count: false = 알바몬 공고 수로 막지 않음 (과외는 숨고 등에서 찾음)
 // times: 일이 많은 시간대 (morning 오전 / day 낮 / evening 저녁 / night 밤 / weekend 주말)
 window.JOBS = [
   { id: 'cafe', name: '카페', icon: '☕', teen: true, times: ['morning', 'day', 'weekend'], kw: '카페',
@@ -24,7 +25,7 @@ window.JOBS = [
     good: '말을 많이 안 해도 돼요.', care: '물류센터 대부분은 만 18세 이상. 업체 정보가 불분명하면 피하기.' },
   { id: 'academy', name: '학원 보조·채점', icon: '📚', teen: false, times: ['day', 'evening'], kw: '조교',
     good: '공부한 걸 살릴 수 있고 일이 깔끔해요.', care: '대부분 대학생 이상을 뽑아요.' },
-  { id: 'tutor', name: '과외', icon: '✏️', teen: false, times: ['evening', 'weekend'], kw: '과외',
+  { id: 'tutor', name: '과외', icon: '✏️', teen: false, count: false, times: ['evening', 'weekend'], kw: '과외',
     good: '시간당 보수가 높아요. 숨고·김과외 같은 연결 앱을 써요.', care: '첫 수업 전 수업료·환불 조건을 문자로 남기기.' },
   { id: 'logistics', name: '물류센터 (단기)', icon: '🚚', teen: false, times: ['day', 'night', 'weekend'], kw: '물류',
     good: '하루 단위로 바로 일할 수 있고 일당이 높아요.', care: '체력 소모가 커요. 만 18세 이상.' },

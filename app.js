@@ -286,7 +286,7 @@ function rankJobs() {
     let fit = hit / j.times.length;
     if (S.stage === 'teen' && j.times.length === 1 && j.times[0] === 'night') fit = 0;
     const like = S.jobs.includes(j.id);
-    const cnt = j.kw ? areaCount(j.id) : null, none = cnt === 0;
+    const cnt = j.kw && j.count !== false ? areaCount(j.id) : null, none = cnt === 0;
     return { j, fit, like, cnt, none, score: none ? -1 : fit + (like ? 1.2 : 0) };
   }).sort((a, b) => b.score - a.score);
 }
