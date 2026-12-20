@@ -1,6 +1,6 @@
 {
-  "name": "알바 길잡이",
-  "short_name": "알바 길잡이",
+  "name": "고딩알바 길잡이",
+  "short_name": "고딩알바",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f6f4ef",

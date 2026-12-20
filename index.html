@@ -8,15 +8,15 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="알바 길잡이">
-<title>알바 길잡이</title>
+<meta name="apple-mobile-web-app-title" content="고딩알바 길잡이">
+<title>고딩알바 길잡이</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="logo">알</span><div><b>알바 길잡이</b><small>일자리 + 가는 길까지</small></div></div>
+  <div class="brand"><span class="logo">알</span><div><b>고딩알바 길잡이</b><small>일자리 + 가는 길까지</small></div></div>
   <span class="stage-btn">🎒 고등학생 전용</span>
 </header>
 
@@ -24,7 +24,8 @@
   <button data-tab="setup" class="on">① 내 조건</button>
   <button data-tab="reco">② 추천</button>
   <button data-tab="cand">③ 후보 비교</button>
-  <button data-tab="guide">④ 꼭 알기</button>
+  <button data-tab="apps">④ 알바 앱</button>
+  <button data-tab="guide">⑤ 꼭 알기</button>
 </nav>
 
 <main>
@@ -87,18 +88,9 @@
 
 <!-- ② 추천 -->
 <section id="tab-reco" class="tab">
-  <div class="card">
-    <h2>고등학생이 쓸 수 있는 알바 앱</h2>
-    <p class="hint">청소년 가능 공고만 모아 보거나, 동네 가게 공고를 찾을 수 있어요.</p>
-    <div class="app-list">
-      <a class="app" target="_blank" rel="noopener" href="https://www.albamon.com/jobs/youth/after-school"><b>알바몬 · 청소년 알바</b><small>청소년 채용 공고만 모아 보기</small></a>
-      <a class="app" target="_blank" rel="noopener" href="https://www.alba.co.kr/Job/Professional/Youth"><b>알바천국 · 청소년 채용관</b><small>청소년 채용 공고만 모아 보기</small></a>
-      <a class="app" target="_blank" rel="noopener" href="https://www.daangn.com/kr/jobs/"><b>당근알바</b><small>우리 동네 가게가 직접 올린 공고</small></a>
-      <div class="app"><b>급구</b><small>하루짜리 알바 앱. 만 18세 이상만 받는 공고가 많아 지원 전에 나이 조건 확인</small>
-        <span class="btns"><a class="ghost" target="_blank" rel="noopener" href="https://apps.apple.com/kr/app/id1024369566">아이폰</a><a class="ghost" target="_blank" rel="noopener" href="https://play.google.com/store/search?q=%EA%B8%89%EA%B5%AC%20%EC%95%8C%EB%B0%94&c=apps">안드로이드</a></span></div>
-      <div class="app"><b>알바틴구</b><small>청소년 알바 커뮤니티 · 근로기준법 지키는 가게를 알바지도로 확인</small>
-        <span class="btns"><a class="ghost" target="_blank" rel="noopener" href="https://apps.apple.com/kr/app/id1464120770">아이폰</a><a class="ghost" target="_blank" rel="noopener" href="https://play.google.com/store/search?q=%EC%95%8C%EB%B0%94%ED%8B%B4%EA%B5%AC&c=apps">안드로이드</a></span></div>
-    </div>
+  <div class="card app-shortcut">
+    <span>청소년 채용 공고만 보고 싶다면</span>
+    <button class="ghost dark" data-goto="apps">④ 알바 앱 보기 →</button>
   </div>
   <div id="recoEmpty" class="empty">먼저 ① 내 조건에서 출발할 동을 골라 주세요.</div>
   <div id="recoBody">
@@ -149,7 +141,34 @@
   <div id="candList"></div>
 </section>
 
-<!-- ④ 꼭 알기 -->
+<!-- ④ 알바 앱 -->
+<section id="tab-apps" class="tab">
+  <div class="card">
+    <h2>청소년 공고만 모아 보기</h2>
+    <p class="hint">고등학생을 뽑는 공고만 따로 모아 둔 곳이라 가장 먼저 보면 좋아요.</p>
+    <div class="app-list">
+      <a class="app" target="_blank" rel="noopener" href="https://www.albamon.com/jobs/youth/after-school"><b>알바몬 · 청소년 알바</b><small>청소년 채용 공고만 모아 보기</small></a>
+      <a class="app" target="_blank" rel="noopener" href="https://www.alba.co.kr/Job/Professional/Youth"><b>알바천국 · 청소년 채용관</b><small>청소년 채용 공고만 모아 보기</small></a>
+    </div>
+  </div>
+  <div class="card">
+    <h2>동네·단기 알바 앱</h2>
+    <div class="app-list">
+      <a class="app" target="_blank" rel="noopener" href="https://www.daangn.com/kr/jobs/"><b>당근알바</b><small>우리 동네 가게가 직접 올린 공고</small></a>
+      <div class="app"><b>급구</b><small>하루짜리 알바 앱. 만 18세 이상만 받는 공고가 많아 지원 전에 나이 조건 확인</small>
+        <span class="btns"><a class="ghost" target="_blank" rel="noopener" href="https://apps.apple.com/kr/app/id1024369566">아이폰</a><a class="ghost" target="_blank" rel="noopener" href="https://play.google.com/store/search?q=%EA%B8%89%EA%B5%AC%20%EC%95%8C%EB%B0%94&c=apps">안드로이드</a></span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>청소년 알바 커뮤니티</h2>
+    <div class="app-list">
+      <div class="app"><b>알바틴구</b><small>청소년 알바 커뮤니티 · 근로기준법 지키는 가게를 알바지도로 확인</small>
+        <span class="btns"><a class="ghost" target="_blank" rel="noopener" href="https://apps.apple.com/kr/app/id1464120770">아이폰</a><a class="ghost" target="_blank" rel="noopener" href="https://play.google.com/store/search?q=%EC%95%8C%EB%B0%94%ED%8B%B4%EA%B5%AC&c=apps">안드로이드</a></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑤ 꼭 알기 -->
 <section id="tab-guide" class="tab">
   <div id="guideBody"></div>
 </section>

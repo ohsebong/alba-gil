@@ -1,4 +1,4 @@
-/* 알바 길잡이 — 동 선택·반경 넓히기·교통 어림·알바 추천·후보 비교 (데이터는 이 기기 브라우저에만 저장) */
+/* 고딩알바 길잡이 — 동 선택·반경 넓히기·교통 어림·알바 추천·후보 비교 (데이터는 이 기기 브라우저에만 저장) */
 (() => {
 'use strict';
 
@@ -190,6 +190,7 @@ function showTab(name) {
 }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
 $('#goReco').addEventListener('click', () => showTab('reco'));
+document.addEventListener('click', e => { const b = e.target.closest('[data-goto]'); if (b) showTab(b.dataset.goto); });
 
 /* ---------- ① 내 조건 ---------- */
 autocomplete($('#dongInput'), $('#dongList'), q => searchDongs(q), it => {
