@@ -76,7 +76,7 @@ function commute(from, to, modes = S.modes) {
 const enc = encodeURIComponent;
 const LINKS = {
   albamon: q => `https://www.albamon.com/total-search?keyword=${enc(q)}`,
-  alba: q => `https://www.alba.co.kr/search/Search?WsSrchKeywordWord=${enc(q)}`,
+  alba: q => `https://www.alba.co.kr/search/Search?wsSrchWord=${enc(q)}`,
   daangn: q => `https://jobs.daangn.com/s?query=${enc(q)}`,
   kakaoRoute: (a, b) => `https://map.kakao.com/link/by/traffic/${enc(a.name)},${a.lat},${a.lng}/${enc(b.name)},${b.lat},${b.lng}`,
 };
