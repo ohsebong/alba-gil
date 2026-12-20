@@ -188,7 +188,7 @@ function showTab(name) {
   $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
   $$('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + name));
   if (name === 'setup' && map) setTimeout(() => map.invalidateSize(), 50);
-  if (name === 'reco') renderReco();
+  if (name === 'reco') { S.recoSub = 'post'; renderReco(); } // 추천 탭은 들어올 때마다 공고별부터
   if (name === 'cand') renderCands();
   window.scrollTo({ top: 0 });
 }
@@ -328,6 +328,9 @@ function renderReco() {
   $$('#placeSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === S.placeK));
   renderTeen();
   renderPlaces();
+  const sub = S.recoSub || 'post';
+  $$('#recoSub button').forEach(b => b.classList.toggle('on', b.dataset.sub === sub));
+  $$('#recoBody [data-subpane]').forEach(x => x.classList.toggle('on', x.dataset.subpane === sub));
 }
 $('#jobReco').addEventListener('click', e => {
   const c = e.target.closest('.job'); if (!c) return;
@@ -335,15 +338,23 @@ $('#jobReco').addEventListener('click', e => {
   S.picked = c.dataset.job; save();
   $$('#jobReco .job').forEach(x => x.classList.toggle('on', x === c));
   renderPlaces();
-  if (window.innerWidth < 720) $('#placeSeg').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  showSub('area');
 });
+function showSub(k) {
+  S.recoSub = k; save();
+  $$('#recoSub button').forEach(b => b.classList.toggle('on', b.dataset.sub === k));
+  $$('#recoBody [data-subpane]').forEach(x => x.classList.toggle('on', x.dataset.subpane === k));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('#recoSub').addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (b) showSub(b.dataset.sub); });
+$('#areaJob').addEventListener('change', e => { S.picked = e.target.value; save(); renderReco(); });
 $('#placeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.placeK = b.dataset.k; save(); renderReco(); });
 
 let placeLimit = 12;
 function renderPlaces(more) {
   if (!more) placeLimit = 12;
   const job = JOB[S.picked];
-  $('#pickedJob').textContent = job ? `· ${job.icon} ${job.name}` : '';
+  $('#areaJob').innerHTML = rankJobs().filter(r => !r.none).map(({ j }) => `<option value="${j.id}" ${j.id === S.picked ? 'selected' : ''}>${j.icon} ${esc(j.name)}</option>`).join('');
   const home = homePoint();
   const raw = S.placeK === 'station'
     ? stationsInRadius().map(s => ({ name: s.name + '역', kwArea: s.name + '역', sub: (s.line || '') , lat: s.lat, lng: s.lng }))

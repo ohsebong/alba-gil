@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f2a44">
+<meta name="theme-color" content="#7b61ff">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -90,27 +90,29 @@
 
 <!-- ② 추천 -->
 <section id="tab-reco" class="tab">
-  <div class="card app-shortcut">
-    <span>청소년 채용 공고만 보고 싶다면</span>
-    <button class="ghost dark" data-goto="apps">④ 알바 앱 보기 →</button>
+  <div class="subtabs" id="recoSub">
+    <button data-sub="post" class="on"><span>📋</span>공고별</button>
+    <button data-sub="kind"><span>🧩</span>종류별</button>
+    <button data-sub="area"><span>📍</span>지역별</button>
   </div>
   <div id="recoEmpty" class="empty">먼저 ① 내 조건에서 출발할 동을 골라 주세요.</div>
   <div id="recoBody">
-    <div class="card" id="teenCard">
+    <div class="card sub on" id="teenCard" data-subpane="post">
       <h2>청소년 가능 공고 <small id="teenMeta"></small></h2>
       <p class="hint" id="teenNote"></p>
       <div class="teen-cats" id="teenCats"></div>
       <div class="teen-opts"><label><input type="checkbox" id="teenFit"> 내 시간에 맞는 것만</label></div>
       <div id="teenList" class="teen-list"></div>
     </div>
-    <div class="card">
+    <div class="card sub" data-subpane="kind">
       <h2>내 조건에 맞는 알바 종류</h2>
-      <p class="hint">요일·시간·나이에 맞는 순서예요. 누르면 아래 동네 검색어가 바뀌어요.</p>
+      <p class="hint">요일·시간·나이에 맞는 순서예요. 누르면 그 일을 구하기 좋은 동네로 넘어가요.</p>
       <div id="jobReco" class="job-reco"></div>
       <p class="hint" id="countNote" style="margin:8px 0 0"></p>
     </div>
-    <div class="card">
-      <h2>출퇴근 편한 동네 <small id="pickedJob"></small></h2>
+    <div class="card sub" data-subpane="area">
+      <h2>출퇴근 편한 동네</h2>
+      <label class="area-job">어떤 일? <select id="areaJob"></select></label>
       <p class="hint">역 주변은 가게가 많아 공고도 많아요. 걸리는 시간은 직선거리로 어림한 값이라, 정확한 길은 '길찾기'로 확인하세요.</p>
       <div class="seg" id="placeSeg">
         <button data-k="station" class="on">역 주변</button>
