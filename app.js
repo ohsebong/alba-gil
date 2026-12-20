@@ -44,7 +44,7 @@ const searchDong = d => d.replace(/제?[\d·.,]+(가)?동$/, '동');
 const placeLabel = d => `${d.sido} ${sggLabel(d.sgg)} ${d.dong}`;
 
 /* ---------- 상태 ---------- */
-const DEF = { home: null, radiusIdx: 3, modes: ['walk', 'bus', 'subway'], maxMin: 40,
+const DEF = { age: 16, home: null, radiusIdx: 3, modes: ['walk', 'bus', 'subway'], maxMin: 40,
   days: [0, 1, 2, 3, 4], tStart: '10:00', tEnd: '18:00', jobs: [], picked: null, placeK: 'station', cands: [] };
 let S;
 try { S = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { S = { ...DEF }; }
@@ -94,15 +94,16 @@ function commute(from, to, modes = S.modes) {
 /* ---------- 링크 ---------- */
 const enc = encodeURIComponent;
 const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const SIDO_TEL = { 서울: '02', 경기: '031', 인천: '032' };
 const LINKS = {
-  albamon: q => `https://www.albamon.com/total-search?keyword=${enc(q)}`,
-  // 알바천국은 휴대폰에서 PC 주소를 열면 모바일 첫 화면으로 튕겨 검색어가 사라짐 → 휴대폰은 모바일 주소
-  alba: q => IS_MOBILE ? `https://m.alba.co.kr/search/search.asp?section=0&wquery=${enc(q)}` : `https://www.alba.co.kr/search/Search?wsSrchWord=${enc(q)}`,
-  albaYouth: () => IS_MOBILE ? 'https://m.alba.co.kr/job/WebJobList.asp?menucd=YOUTH' : 'https://www.alba.co.kr/Job/Professional/Youth',
-  daangn: q => `https://jobs.daangn.com/s?query=${enc(q)}`,
+  // 고등학생 가능 공고만: 알바몬 age=만 나이 (나이 조건이 그 나이를 포함하거나 연령무관인 공고만)
+  albamon: q => `https://www.albamon.com/total-search?keyword=${enc(q)}&age=${S.age}`,
+  // 알바천국 청소년 채용관: PC는 시·구로 거르기(strAreaMulti=지역번호||시구||), 휴대폰 주소는 지역 조건을 못 받아 전체 청소년 공고
+  albaYouth: (areas = []) => IS_MOBILE ? 'https://m.alba.co.kr/job/WebJobList.asp?menucd=YOUTH'
+    : 'https://www.alba.co.kr/job/professional/youth' + (areas.length ? '?hidSearchyn=Y&strAreaMulti=' + enc(areas.map(([sido, sgg]) => `${SIDO_TEL[sido]}||${sgg.replace(/^(.+시)(.+구)$/, '$1 $2')}||`).join(',')) : ''),
   kakaoRoute: (a, b) => `https://map.kakao.com/link/by/traffic/${enc(a.name)},${a.lat},${a.lng}/${enc(b.name)},${b.lat},${b.lng}`,
 };
-const homePoint = () => S.home && { name: S.home.dong, lat: S.home.lat, lng: S.home.lng };
+const homePoint = () => S.home && { name: S.home.pin ? '내 위치' : S.home.dong, lat: S.home.lat, lng: S.home.lng };
 
 /* ---------- 최저임금 ---------- */
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -202,8 +203,8 @@ autocomplete($('#dongInput'), $('#dongList'), q => searchDongs(q), it => {
 });
 function renderHome() {
   $('#homeBox').innerHTML = S.home
-    ? `<span class="home-pill">📍 ${esc(S.home.dong)} <small>${esc(S.home.sido + ' ' + sggLabel(S.home.sgg))}</small></span>`
-      + (() => { const n = nearestStation(S.home); return ` <small class="hint">가까운 역: ${esc(n.st.name)}역 (약 ${n.d.toFixed(1)}km)</small>`; })()
+    ? `<span class="home-pill">📍 ${esc(S.home.dong)}${S.home.pin ? ' 부근' : ''} <small>${esc(S.home.sido + ' ' + sggLabel(S.home.sgg))}${S.home.pin ? ' · 찍은 위치' : ''}</small></span>`
+      + (() => { const n = nearestStation(S.home); return `<span class="hint">🚇 ${esc(n.st.name)}역 ${n.d < 1 ? Math.round(n.d * 1000) + 'm' : n.d.toFixed(1) + 'km'}</span>`; })()
     : '<p class="hint">아직 출발지를 고르지 않았어요.</p>';
 }
 const radiusKm = () => RADII[S.radiusIdx];
@@ -218,14 +219,24 @@ function initMap() {
   if (location.protocol === 'https:') L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
   else L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, maxNativeZoom: 13, attribution: '지도 © Esri' }).addTo(map);
   layer = L.layerGroup().addTo(map);
-  map.on('click', e => {
-    const d = nearestDong({ lat: e.latlng.lat, lng: e.latlng.lng });
-    if (d && km(d, { lat: e.latlng.lat, lng: e.latlng.lng }) < 3) {
-      S.home = { sido: d.sido, sgg: d.sgg, dong: d.dong, lat: d.lat, lng: d.lng }; save(); renderHome(); renderArea(false);
-      toast(d.dong + '을(를) 출발지로 정했어요');
-    }
-  });
+  map.on('click', e => setHomeAt(e.latlng.lat, e.latlng.lng));
 }
+// 지도에서 찍은 자리(또는 휴대폰 현재 위치)를 그대로 출발지로. 동 이름은 가장 가까운 동으로 표시
+function setHomeAt(lat, lng, how = '지도에서 찍은') {
+  const d = nearestDong({ lat, lng });
+  if (!d || km(d, { lat, lng }) > 6) { toast('서울·인천·경기 안에서 골라 주세요'); return; }
+  S.home = { sido: d.sido, sgg: d.sgg, dong: d.dong, lat, lng, pin: true }; save();
+  renderHome(); renderArea(false);
+  toast(`${how} 위치(${d.dong} 부근)를 출발지로 정했어요`);
+}
+$('#myLoc').addEventListener('click', () => {
+  if (!navigator.geolocation) { toast('이 브라우저는 위치 찾기를 지원하지 않아요'); return; }
+  toast('현재 위치를 찾는 중…');
+  navigator.geolocation.getCurrentPosition(
+    p => { setHomeAt(p.coords.latitude, p.coords.longitude, '현재'); if (map) map.setView([p.coords.latitude, p.coords.longitude], 15); },
+    () => toast('위치를 못 찾았어요. 위치 권한을 허용하거나 지도를 눌러 주세요'),
+    { enableHighAccuracy: true, timeout: 10000 });
+});
 function renderArea(fit) {
   $('#radiusLabel').textContent = radiusKm() < 1 ? radiusKm() * 1000 + 'm' : radiusKm() + 'km';
   $('#radius').value = S.radiusIdx;
@@ -235,7 +246,8 @@ function renderArea(fit) {
     const c = L.circle([S.home.lat, S.home.lng], { radius: radiusKm() * 1000, color: '#ff6b4a', weight: 2, fillOpacity: .08 }).addTo(layer);
     ds.forEach(d => L.circleMarker([d.lat, d.lng], { radius: 4, color: '#1f2a44', weight: 1, fillOpacity: .7 }).bindTooltip(d.dong).addTo(layer));
     stationsInRadius().forEach(s => L.circleMarker([s.lat, s.lng], { radius: 5, color: '#14967f', weight: 2, fillColor: '#fff', fillOpacity: 1 }).bindTooltip(s.name + '역').addTo(layer));
-    L.marker([S.home.lat, S.home.lng]).bindTooltip('출발: ' + S.home.dong).addTo(layer);
+    L.marker([S.home.lat, S.home.lng], { draggable: true }).bindTooltip('출발 (끌어서 옮길 수 있어요)')
+      .on('dragend', e => { const ll = e.target.getLatLng(); setHomeAt(ll.lat, ll.lng, '옮긴'); }).addTo(layer);
     if (fit !== false) map.fitBounds(c.getBounds(), { padding: [10, 10] });
   }
   if (!S.home) { $('#areaSummary').innerHTML = ''; return; }
@@ -256,7 +268,7 @@ function renderDays() {
 }
 function timeHint() {
   const s = toH(S.tStart), e = toH(S.tEnd);
-  let msg = `일주일 최대 ${S.days.length}일 · 하루 ${Math.max(0, (e <= s ? e + 24 : e) - s)}시간 가능`;
+  let msg = `주 ${S.days.length}일 · 하루 ${Math.max(0, (e <= s ? e + 24 : e) - s)}시간`;
   if ((e > 22 || s < 6 || e <= s)) msg += ' · ⚠️ 청소년은 밤 10시~아침 6시에 일할 수 없어요';
   $('#timeHint').textContent = msg;
 }
@@ -266,7 +278,7 @@ $('#tEnd').addEventListener('change', e => { S.tEnd = e.target.value; save(); ti
 
 function renderJobChips() {
   $('#jobChips').innerHTML = JOBS.map(j => {
-    return `<button data-job="${j.id}" class="${S.jobs.includes(j.id) ? 'on' : ''}">${j.icon} ${esc(j.name)}</button>`;
+    return `<button data-job="${j.id}" class="${S.jobs.includes(j.id) ? 'on' : ''}" title="${esc(j.name)}"><span class="ji">${j.icon}</span>${esc(j.short || j.kw)}</button>`;
   }).join('');
   $('#candJob').innerHTML = JOBS.map(j => `<option value="${j.id}">${j.icon} ${esc(j.name)}</option>`).join('') + '<option value="etc">기타</option>';
 }
@@ -335,7 +347,8 @@ function renderPlaces(more) {
     if (n === 0) return '';
     return `<a class="ghost" target="_blank" rel="noopener" href="${LINKS.albamon((a.term + ' ' + kw).trim())}">${esc(a.term)}${n != null ? ` <b>${n.toLocaleString()}건</b>` : ''}</a>`;
   }).join('');
-  const wideBox = wide ? `<div class="wide"><small>시·구 전체에서 넓게 찾기 (알바몬)</small><div class="btns">${wide}</div></div>` : '';
+  const youth = `<a class="ghost" target="_blank" rel="noopener" href="${LINKS.albaYouth(areaSggs().map(a => a.key.split('|')))}">알바천국 청소년 채용관</a>`;
+  const wideBox = `<div class="wide"><small>만 ${S.age}세 가능 공고만 보여요 · 시·구 전체에서 넓게 찾기</small><div class="btns">${wide}${youth}</div></div>`;
   $('#placeList').innerHTML = wideBox + ok.slice(0, placeLimit).map(({ p, c }) => {
     const q = (p.kwArea + ' ' + kw).trim();
     const opts = ['walk', 'subway', 'bus'].filter(m => c.opts[m] != null && S.modes.includes(m))
@@ -345,10 +358,7 @@ function renderPlaces(more) {
       <div class="place-head"><b>${esc(p.name)}</b><small>${esc(p.sub)} · ${c.d.toFixed(1)}km</small></div>
       <div class="commute">${opts}</div>${via}
       <div class="btns">
-        <a class="ghost dark" target="_blank" rel="noopener" href="${LINKS.albamon(q)}">알바몬</a>
-        <a class="ghost dark" target="_blank" rel="noopener" href="${LINKS.alba(q)}">알바천국</a>
-        <a class="ghost" target="_blank" rel="noopener" href="${LINKS.daangn(q)}">당근알바</a>
-        <button class="ghost" data-copy="${esc(q)}">급구용 복사</button>
+        <a class="ghost dark" target="_blank" rel="noopener" href="${LINKS.albamon(q)}">알바몬 · 만 ${S.age}세 가능</a>
         <a class="ghost" target="_blank" rel="noopener" href="${LINKS.kakaoRoute(home, p)}">🗺 길찾기</a>
       </div></div>`;
   }).join('') + (ok.length > placeLimit ? `<button class="ghost more" id="morePlaces">더 보기 (${ok.length - placeLimit}곳 더)</button>` : '');
@@ -359,10 +369,7 @@ function dedupDongs(ds) { // 역삼1동·역삼2동처럼 검색어가 같은 �
   return [...m.values()];
 }
 $('#placeList').addEventListener('click', async e => {
-  if (e.target.id === 'morePlaces') { placeLimit += 12; renderPlaces(true); return; }
-  const b = e.target.closest('[data-copy]'); if (!b) return;
-  try { await navigator.clipboard.writeText(b.dataset.copy); toast(`'${b.dataset.copy}' 복사했어요. 급구 앱에서 붙여 넣으세요`); }
-  catch { prompt('복사해서 쓰세요', b.dataset.copy); }
+  if (e.target.id === 'morePlaces') { placeLimit += 12; renderPlaces(true); }
 });
 
 /* ---------- ③ 후보 비교 ---------- */
@@ -487,7 +494,8 @@ function renderGuide() {
   <div class="card g-sec"><h3>🎒 청소년(만 15~18세 미만) 알바 규칙</h3><ul>
     <li><b>서류 2가지</b>: 가족관계증명서 + 부모님(친권자) 동의서를 가게에 내요.</li>
     <li><b>근무시간</b>: 하루 7시간, 일주일 35시간까지 (서로 합의하면 하루 1시간·주 5시간까지 더).</li>
-    <li><b>밤 10시 ~ 아침 6시, 휴일 근무 금지</b> (본인 동의 + 고용노동부 인가가 있을 때만 예외).</li>
+    <li><b>밤 10시 ~ 아침 6시 근무 금지</b> (본인 동의 + 고용노동부 인가가 있을 때만 예외).</li>
+    <li><b>주말 알바는 가능해요.</b> 토·일을 근무일로 계약하면 돼요. 금지되는 '휴일 근무'는 계약서에 정한 쉬는 날(주휴일)과 법정 공휴일에 일하는 것이에요.</li>
     <li><b>일할 수 없는 곳</b>: 술집·호프, 노래방, PC방, 숙박업소, 만화방·멀티방 등 청소년 고용 금지·제한 업소.</li>
     <li>오토바이 배달처럼 위험한 일은 피하기. 물류센터·택배 분류는 대부분 만 18세 이상만 뽑아요.</li></ul></div>
   <div class="card g-sec"><h3>📝 일 시작 전에 꼭</h3><ul>
@@ -511,6 +519,13 @@ function renderGuide() {
 renderHome(); renderModes(); renderDays(); renderJobChips(); renderCandDays();
 fillTimes($('#cStart'), '10:00'); fillTimes($('#cEnd'), '16:00');
 initMap(); renderArea(true); renderGuide();
-$('#albaYouth').href = LINKS.albaYouth();
+function renderAppLinks() {
+  $$('[data-am]').forEach(a => { a.href = LINKS.albamon(a.dataset.am); });
+  $('#albaYouth').href = LINKS.albaYouth([['경기', '구리시'], ['경기', '남양주시']]);
+  $$('.age-label').forEach(x => { x.textContent = S.age; });
+}
+renderAppLinks();
+$('#ageSel').value = S.age;
+$('#ageSel').addEventListener('change', e => { S.age = +e.target.value; save(); renderAppLinks(); if (S.home) renderPlaces(); renderGuide(); toast(`만 ${S.age}세 기준으로 바꿨어요`); });
 if (S.home) renderReco();
 })();

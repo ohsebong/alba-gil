@@ -31,11 +31,14 @@
 <!-- ① 내 조건 -->
 <section id="tab-setup" class="tab on">
   <div class="card">
-    <h2><span class="num">1</span>어디서 출발해요?</h2>
-    <p class="hint">사는 동(또는 학교 근처 동)을 검색해서 고르세요.</p>
-    <div class="search-wrap">
-      <input id="dongInput" type="search" placeholder="예: 역삼동, 영통, 부평" autocomplete="off">
-      <ul id="dongList" class="ac"></ul>
+    <h2 class="h2-row"><span class="num">1</span>어디서 출발해요?
+      <label class="age-pick">만 <select id="ageSel"><option value="15">15</option><option value="16">16</option><option value="17">17</option></select>세</label></h2>
+    <div class="loc-row">
+      <div class="search-wrap">
+        <input id="dongInput" type="search" placeholder="동 검색 (또는 지도 클릭)" autocomplete="off">
+        <ul id="dongList" class="ac"></ul>
+      </div>
+      <button class="ghost" id="myLoc" type="button" title="지금 내 위치로">📍 내 위치</button>
     </div>
     <div id="homeBox" class="home-box"></div>
   </div>
@@ -57,24 +60,24 @@
       <button data-mode="walk">🚶 걸어서</button>
       <button data-mode="bus">🚌 버스</button>
       <button data-mode="subway">🚇 지하철</button>
+      <label class="field inline-end">편도
+        <select id="maxMin">
+          <option value="15">15분</option><option value="20">20분</option><option value="30">30분</option>
+          <option value="40">40분</option><option value="50">50분</option><option value="60">1시간</option>
+        </select>
+      </label>
     </div>
-    <label class="field">편도 최대
-      <select id="maxMin">
-        <option value="15">15분</option><option value="20">20분</option><option value="30">30분</option>
-        <option value="40">40분</option><option value="50">50분</option><option value="60">1시간</option>
-      </select>
-    </label>
   </div>
 
   <div class="card">
     <h2><span class="num">4</span>언제 일할 수 있어요?</h2>
     <div class="chips days" id="dayChips"></div>
     <div class="time-row">
-      <label class="field">시작 <select id="tStart"></select></label>
-      <span>~</span>
-      <label class="field">끝 <select id="tEnd"></select></label>
+      <label class="field" title="시작"><select id="tStart" aria-label="시작 시간"></select></label>
+      <span class="tilde">~</span>
+      <label class="field" title="끝"><select id="tEnd" aria-label="끝 시간"></select></label>
+      <span class="hint time-hint" id="timeHint"></span>
     </div>
-    <p class="hint" id="timeHint"></p>
   </div>
 
   <div class="card">
@@ -142,27 +145,31 @@
 
 <!-- ④ 알바 앱 -->
 <section id="tab-apps" class="tab">
-  <div class="card">
-    <h2>청소년 공고만 모아 보기</h2>
-    <p class="hint">고등학생을 뽑는 공고만 따로 모아 둔 곳이라 가장 먼저 보면 좋아요.</p>
-    <div class="app-list">
-      <a class="app" target="_blank" rel="noopener" href="https://www.albamon.com/jobs/youth/after-school"><b>알바몬 · 청소년 알바</b><small>청소년 채용 공고만 모아 보기</small></a>
-      <a class="app" id="albaYouth" target="_blank" rel="noopener" href="https://www.alba.co.kr/Job/Professional/Youth"><b>알바천국 · 청소년 채용관</b><small>청소년 채용 공고만 모아 보기</small></a>
+  <div class="card apps">
+    <div class="apps-sec">청소년 가능 공고 · 다산동 / 구리시</div>
+    <div class="app-row">
+      <div class="app-name"><span class="app-dot am">M</span><div><b>알바몬</b><small>만 16세 가능 공고만</small></div></div>
+      <div class="app-btns"><a class="pill" data-am="다산동" target="_blank" rel="noopener">다산동</a><a class="pill" data-am="구리시" target="_blank" rel="noopener">구리시</a></div>
     </div>
-  </div>
-  <div class="card">
-    <h2>동네·단기 알바 앱</h2>
-    <div class="app-list">
-      <a class="app" target="_blank" rel="noopener" href="https://www.daangn.com/kr/jobs/"><b>당근알바</b><small>우리 동네 가게가 직접 올린 공고</small></a>
-      <div class="app"><b>급구</b><small>하루짜리 알바 앱. 만 18세 이상만 받는 공고가 많아 지원 전에 나이 조건 확인</small>
-        <span class="btns"><a class="ghost" target="_blank" rel="noopener" href="https://apps.apple.com/kr/app/id1024369566">아이폰</a><a class="ghost" target="_blank" rel="noopener" href="https://play.google.com/store/search?q=%EA%B8%89%EA%B5%AC%20%EC%95%8C%EB%B0%94&c=apps">안드로이드</a></span></div>
+    <div class="app-row">
+      <div class="app-name"><span class="app-dot cheon">천</span><div><b>알바천국</b><small>청소년 채용관</small></div></div>
+      <div class="app-btns"><a class="pill" id="albaYouth" target="_blank" rel="noopener">구리·남양주</a></div>
     </div>
-  </div>
-  <div class="card">
-    <h2>청소년 알바 커뮤니티</h2>
-    <div class="app-list">
-      <div class="app"><b>알바틴구</b><small>청소년 알바 커뮤니티 · 근로기준법 지키는 가게를 알바지도로 확인</small>
-        <span class="btns"><a class="ghost" target="_blank" rel="noopener" href="https://apps.apple.com/kr/app/id1464120770">아이폰</a><a class="ghost" target="_blank" rel="noopener" href="https://play.google.com/store/search?q=%EC%95%8C%EB%B0%94%ED%8B%B4%EA%B5%AC&c=apps">안드로이드</a></span></div>
+
+    <div class="apps-sec">동네 알바</div>
+    <div class="app-row">
+      <div class="app-name"><span class="app-dot dg">당</span><div><b>당근알바</b><small>동네 가게 공고 · 나이 조건 확인</small></div></div>
+      <div class="app-btns"><a class="pill" target="_blank" rel="noopener" href="https://jobs.daangn.com/s?regionId=1603">다산1동</a><a class="pill" target="_blank" rel="noopener" href="https://jobs.daangn.com/s?regionId=1602">다산2동</a><a class="pill" target="_blank" rel="noopener" href="https://jobs.daangn.com/s?regionId=1581">구리시</a></div>
+    </div>
+    <div class="app-row">
+      <div class="app-name"><span class="app-dot gg">급</span><div><b>급구</b><small>하루 알바 · 18세 이상 공고 많음</small></div></div>
+      <div class="app-btns"><a class="pill line" target="_blank" rel="noopener" href="https://apps.apple.com/kr/app/id1024369566">아이폰</a><a class="pill line" target="_blank" rel="noopener" href="https://play.google.com/store/search?q=%EA%B8%89%EA%B5%AC%20%EC%95%8C%EB%B0%94&c=apps">안드로이드</a></div>
+    </div>
+
+    <div class="apps-sec">청소년 커뮤니티</div>
+    <div class="app-row">
+      <div class="app-name"><span class="app-dot tg">틴</span><div><b>알바틴구</b><small>알바지도 · 근로기준 지키는 가게</small></div></div>
+      <div class="app-btns"><a class="pill line" target="_blank" rel="noopener" href="https://apps.apple.com/kr/app/id1464120770">아이폰</a><a class="pill line" target="_blank" rel="noopener" href="https://play.google.com/store/search?q=%EC%95%8C%EB%B0%94%ED%8B%B4%EA%B5%AC&c=apps">안드로이드</a></div>
     </div>
   </div>
 </section>
