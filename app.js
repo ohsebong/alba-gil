@@ -214,10 +214,22 @@ function stationsInRadius() { return S.home ? STATIONS.filter(s => km(S.home, s)
 let map, layer;
 function initMap() {
   if (!window.L) { $('#map').innerHTML = '<p class="hint" style="padding:16px">지도를 불러오지 못했어요 (인터넷 연결 확인). 검색·추천은 그대로 쓸 수 있어요.</p>'; return; }
-  map = L.map('map', { zoomControl: true, attributionControl: true }).setView([37.5, 127.0], 10);
-  // 웹 주소(https)에서는 OSM 지도(한국 18단계까지 자세함). 파일로 열면 OSM이 막아서 Esri 사용 — Esri는 한국이 13단계까지라 그 이상은 확대해서 보여 줌
-  if (location.protocol === 'https:') L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
-  else L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, maxNativeZoom: 13, attribution: '지도 © Esri' }).addTo(map);
+  map = L.map('map', { zoomControl: true, attributionControl: true }).setView([37.615, 127.15], 12); // 처음엔 다산동·구리시 쪽
+  // 구글 지도(한글, 동 이름까지 자세함) → 안 뜨면 OSM → 그래도 안 뜨면 Esri 순서로 자동 전환
+  const TILES = [
+    ['https://mt{s}.google.com/vt/lyrs=m&hl=ko&gl=KR&x={x}&y={y}&z={z}', { subdomains: '0123', maxZoom: 20, attribution: '지도 © Google' }],
+    ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }],
+    ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, maxNativeZoom: 13, attribution: '지도 © Esri' }],
+  ];
+  let ti = 0, tl, ok = 0, fail = 0;
+  const useTiles = i => {
+    if (tl) map.removeLayer(tl);
+    ti = i; ok = 0; fail = 0;
+    tl = L.tileLayer(...TILES[i]).addTo(map);
+    tl.on('tileload', () => ok++);
+    tl.on('tileerror', () => { if (++fail >= 4 && ok === 0 && ti < TILES.length - 1) useTiles(ti + 1); });
+  };
+  useTiles(0);
   layer = L.layerGroup().addTo(map);
   map.on('click', e => setHomeAt(e.latlng.lat, e.latlng.lng));
 }
@@ -314,6 +326,7 @@ function renderReco() {
   }).join('');
   $('#countNote').textContent = COUNTS ? `공고 수: 반경 안 시·구의 알바몬 검색 결과 (${COUNTS.updated} 기준, 매일 새벽 갱신)` : '';
   $$('#placeSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === S.placeK));
+  renderTeen();
   renderPlaces();
 }
 $('#jobReco').addEventListener('click', e => {
@@ -363,6 +376,80 @@ function renderPlaces(more) {
       </div></div>`;
   }).join('') + (ok.length > placeLimit ? `<button class="ghost more" id="morePlaces">더 보기 (${ok.length - placeLimit}곳 더)</button>` : '');
 }
+/* ---------- 청소년 가능 공고 (매일 모은 목록) ---------- */
+const TJ = window.TEEN_JOBS || null;
+const albamonDetail = id => `https://www.albamon.com/jobs/detail/${id}`;
+function jobTime(j) { // 'HH:MM~HH:MM' → [시작, 끝] (못 읽으면 null)
+  const m = (j.time || '').match(/(\d{1,2}):(\d{2})\s*~\s*(\d{1,2}):(\d{2})/);
+  return m ? [`${m[1].padStart(2, '0')}:${m[2]}`, `${m[3].padStart(2, '0')}:${m[4]}`] : null;
+}
+function timeFits(j) {
+  const t = jobTime(j); if (!t) return true; // 시간협의
+  const s = toH(t[0]), e0 = toH(t[1]), e = e0 <= s ? e0 + 24 : e0;
+  const us = toH(S.tStart), ue0 = toH(S.tEnd), ue = ue0 <= us ? ue0 + 24 : ue0;
+  return s >= us && e <= ue;
+}
+const shortAddr = a => a.replace(/^(경기도?|서울(특별)?시?|인천(광역)?시?)\s*/, '');
+function parseWeek(w) { // '월~금' '주말(토,일)' '월,수,금' → 요일 번호 (못 읽으면 null)
+  if (/주말/.test(w)) return [5, 6];
+  const r = w.match(/([월화수목금토일])\s*~\s*([월화수목금토일])/);
+  if (r) { const a = DAYS.indexOf(r[1]), b = DAYS.indexOf(r[2]); return DAYS.map((_, i) => i).filter(i => i >= a && i <= b); }
+  const ds = [...w.matchAll(/[월화수목금토일]/g)].map(m => DAYS.indexOf(m[0]));
+  return ds.length >= 2 && !/주\s*\d/.test(w) ? [...new Set(ds)] : null;
+}
+let teenLimit = 15;
+function teenRows() {
+  const home = homePoint();
+  return TJ.jobs.filter(j => j.amin <= S.age && j.amax >= S.age)
+    .map(j => ({ j, c: commute(home, j) }))
+    .filter(r => r.c.best && r.c.best.min <= S.maxMin);
+}
+function renderTeen(more) {
+  if (!TJ) { $('#teenCard').style.display = 'none'; return; }
+  if (!more) teenLimit = 15;
+  const all = teenRows();
+  const cat = S.teenCat || 'all';
+  const cnt = {}; all.forEach(r => { cnt[r.j.cat] = (cnt[r.j.cat] || 0) + 1; });
+  const cats = [...JOBS.filter(j => cnt[j.id]).map(j => [j.id, j.icon + ' ' + (j.short || j.kw)]), ...(cnt.etc ? [['etc', '기타']] : [])];
+  if (cat !== 'all' && !cnt[cat]) S.teenCat = 'all';
+  $('#teenCats').innerHTML = [['all', '전체'], ...cats].map(([id, n]) =>
+    `<button data-tc="${id}" class="${(S.teenCat || 'all') === id ? 'on' : ''}">${n} <b>${id === 'all' ? all.length : cnt[id]}</b></button>`).join('');
+  $('#teenFit').checked = !!S.teenFit;
+  $('#teenMeta').textContent = `· ${TJ.updated.slice(5).replace('-', '/')} 기준`;
+  $('#teenNote').textContent = `${TJ.areas.join('·')} 알바몬 공고 중 만 ${S.age}세가 지원할 수 있고, 밤 10시 전에 끝나고, 청소년 금지 업종이 아닌 것만 모았어요. 편도 ${S.maxMin}분 안, 가까운 순이에요.`;
+  let rows = all.filter(r => (S.teenCat || 'all') === 'all' || r.j.cat === S.teenCat);
+  if (S.teenFit) rows = rows.filter(r => timeFits(r.j));
+  rows.sort((a, b) => (b.j.teen - a.j.teen) || a.c.best.min - b.c.best.min);
+  if (!rows.length) { $('#teenList').innerHTML = `<p class="hint">조건에 맞는 공고가 없어요. ${S.teenFit ? "'내 시간에 맞는 것만'을 끄거나 " : ''}① 내 조건에서 편도 시간을 늘려 보세요.</p>`; return; }
+  const home = homePoint();
+  $('#teenList').innerHTML = rows.slice(0, teenLimit).map(({ j, c }) => {
+    const job = JOB[j.cat];
+    const fit = timeFits(j);
+    const via = c.best.mode === 'subway' && c.from ? ` (${esc(c.from.name)}→${esc(c.to.name)})` : '';
+    return `<div class="tj">
+      <div class="tj-top">${j.teen ? '<span class="tj-badge">청소년 환영</span>' : ''}<span class="tj-age">${esc(j.age)}</span>${j.close ? `<span class="tj-close">${esc(j.close)}</span>` : ''}</div>
+      <a class="tj-title" target="_blank" rel="noopener" href="${albamonDetail(j.id)}">${esc(j.t)}</a>
+      <div class="tj-co">${job ? job.icon + ' ' : ''}${esc(j.c)} · ${esc(shortAddr(j.addr))}</div>
+      <div class="tj-info"><span class="tj-pay">${esc(j.pt)} ${esc(j.pay)}</span><span class="${fit ? '' : 'off'}">⏰ ${esc(j.time)}</span><span>📅 ${esc(j.week)}</span></div>
+      <div class="tj-foot"><span class="tj-go">${MODE_ICON[c.best.mode]} ${MODE_NAME[c.best.mode]} 약 ${c.best.min}분${via} · ${c.d.toFixed(1)}km</span>
+        <span class="btns"><a class="ghost dark" target="_blank" rel="noopener" href="${albamonDetail(j.id)}">공고 보기</a><a class="ghost" target="_blank" rel="noopener" href="${LINKS.kakaoRoute(home, { name: j.c, lat: j.lat, lng: j.lng })}">🗺 길</a><button class="ghost" data-tjadd="${j.id}">＋비교</button></span></div>
+    </div>`;
+  }).join('') + (rows.length > teenLimit ? `<button class="ghost more" id="moreTeen">더 보기 (${rows.length - teenLimit}건 더)</button>` : '');
+}
+$('#teenCats').addEventListener('click', e => { const b = e.target.closest('[data-tc]'); if (!b) return; S.teenCat = b.dataset.tc; save(); renderTeen(); });
+$('#teenFit').addEventListener('change', e => { S.teenFit = e.target.checked; save(); renderTeen(); });
+$('#teenList').addEventListener('click', e => {
+  if (e.target.id === 'moreTeen') { teenLimit += 15; renderTeen(true); return; }
+  const b = e.target.closest('[data-tjadd]'); if (!b) return;
+  const j = TJ.jobs.find(x => String(x.id) === b.dataset.tjadd); if (!j) return;
+  if (S.cands.some(c => c.url === albamonDetail(j.id))) { toast('이미 비교 목록에 있어요'); return; }
+  const t = jobTime(j) || [S.tStart, S.tEnd];
+  const wage = j.pt === '시급' ? +String(j.pay).replace(/[^\d]/g, '') || 0 : 0;
+  S.cands.push({ id: Date.now(), name: j.c, job: JOB[j.cat] ? j.cat : 'etc', loc: { name: shortAddr(j.addr), lat: j.lat, lng: j.lng },
+    wage, days: parseWeek(j.week) || [...S.days], start: t[0], end: t[1], url: albamonDetail(j.id), memo: `${j.t} · ${j.week}${jobTime(j) ? '' : ' · 시간협의'}` });
+  save(); toast('③ 후보 비교에 넣었어요');
+});
+
 function dedupDongs(ds) { // 역삼1동·역삼2동처럼 검색어가 같은 동은 하나로 (출발지와 가까운 쪽)
   const m = new Map();
   for (const d of ds) { const k = d.sgg + searchDong(d.dong); const o = m.get(k); if (!o || km(S.home, d) < km(S.home, o)) m.set(k, d); }
@@ -526,6 +613,6 @@ function renderAppLinks() {
 }
 renderAppLinks();
 $('#ageSel').value = S.age;
-$('#ageSel').addEventListener('change', e => { S.age = +e.target.value; save(); renderAppLinks(); if (S.home) renderPlaces(); renderGuide(); toast(`만 ${S.age}세 기준으로 바꿨어요`); });
+$('#ageSel').addEventListener('change', e => { S.age = +e.target.value; save(); renderAppLinks(); if (S.home) { renderTeen(); renderPlaces(); } renderGuide(); toast(`만 ${S.age}세 기준으로 바꿨어요`); });
 if (S.home) renderReco();
 })();

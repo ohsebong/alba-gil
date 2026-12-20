@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="고딩알바 길잡이">
 <title>고딩알바 길잡이</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -96,6 +96,13 @@
   </div>
   <div id="recoEmpty" class="empty">먼저 ① 내 조건에서 출발할 동을 골라 주세요.</div>
   <div id="recoBody">
+    <div class="card" id="teenCard">
+      <h2>청소년 가능 공고 <small id="teenMeta"></small></h2>
+      <p class="hint" id="teenNote"></p>
+      <div class="teen-cats" id="teenCats"></div>
+      <div class="teen-opts"><label><input type="checkbox" id="teenFit"> 내 시간에 맞는 것만</label></div>
+      <div id="teenList" class="teen-list"></div>
+    </div>
     <div class="card">
       <h2>내 조건에 맞는 알바 종류</h2>
       <p class="hint">요일·시간·나이에 맞는 순서예요. 누르면 아래 동네 검색어가 바뀌어요.</p>
@@ -182,10 +189,11 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
 <script src="data/dongs.js"></script>
 <script src="data/stations.js"></script>
 <script src="data/jobs.js"></script>
+<script src="data/teen_jobs.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
