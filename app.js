@@ -93,9 +93,12 @@ function commute(from, to, modes = S.modes) {
 
 /* ---------- 링크 ---------- */
 const enc = encodeURIComponent;
+const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const LINKS = {
   albamon: q => `https://www.albamon.com/total-search?keyword=${enc(q)}`,
-  alba: q => `https://www.alba.co.kr/search/Search?wsSrchWord=${enc(q)}`,
+  // 알바천국은 휴대폰에서 PC 주소를 열면 모바일 첫 화면으로 튕겨 검색어가 사라짐 → 휴대폰은 모바일 주소
+  alba: q => IS_MOBILE ? `https://m.alba.co.kr/search/search.asp?section=0&wquery=${enc(q)}` : `https://www.alba.co.kr/search/Search?wsSrchWord=${enc(q)}`,
+  albaYouth: () => IS_MOBILE ? 'https://m.alba.co.kr/job/WebJobList.asp?menucd=YOUTH' : 'https://www.alba.co.kr/Job/Professional/Youth',
   daangn: q => `https://jobs.daangn.com/s?query=${enc(q)}`,
   kakaoRoute: (a, b) => `https://map.kakao.com/link/by/traffic/${enc(a.name)},${a.lat},${a.lng}/${enc(b.name)},${b.lat},${b.lng}`,
 };
@@ -508,5 +511,6 @@ function renderGuide() {
 renderHome(); renderModes(); renderDays(); renderJobChips(); renderCandDays();
 fillTimes($('#cStart'), '10:00'); fillTimes($('#cEnd'), '16:00');
 initMap(); renderArea(true); renderGuide();
+$('#albaYouth').href = LINKS.albaYouth();
 if (S.home) renderReco();
 })();

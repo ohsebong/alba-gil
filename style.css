@@ -15,7 +15,6 @@ a{color:inherit}
 .brand b{display:block;font-size:17px;letter-spacing:-.3px}
 .brand small{display:block;font-size:12px;opacity:.7}
 .logo{width:34px;height:34px;border-radius:10px;background:var(--pt);display:grid;place-items:center;font-weight:800;font-size:18px}
-.stage-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:6px 12px;font-size:13px}
 
 .tabs{position:sticky;top:58px;z-index:999;display:flex;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
 .tabs button{flex:1;min-width:0;border:0;background:none;padding:12px 2px;font-size:13.5px;letter-spacing:-.4px;color:var(--ink2);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
