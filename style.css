@@ -73,6 +73,10 @@ input:focus,select:focus{border-color:var(--ink)}
 .job b{font-size:15px}
 .job p{margin:2px 0 0;font-size:13px;color:var(--ink2)}
 .job p.care{color:var(--warn)}
+.job.none{opacity:.5;cursor:default;background:#f6f6f4}
+.job .cnt{color:var(--ok);font-weight:700;margin-left:4px}
+.wide{background:#f6f4ef;border-radius:12px;padding:10px 12px}
+.wide small{display:block;color:var(--ink2);margin-bottom:6px;font-size:12.5px}
 .fit{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
 .fit.hi{background:var(--ok-soft);color:var(--ok)}
 .fit.mid{background:var(--warn-soft);color:var(--warn)}

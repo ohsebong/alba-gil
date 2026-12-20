@@ -19,6 +19,25 @@ const STATIONS = window.STATIONS.map(([name, lat, lng, line]) => ({ name, lat, l
 const JOBS = window.JOBS;
 const JOB = Object.fromEntries(JOBS.map(j => [j.id, j]));
 
+// 매일 새벽 GitHub Actions가 세는 시·구 × 직종별 알바몬 공고 수 (data/counts.json)
+let COUNTS = null;
+fetch('data/counts.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+  .then(j => { if (j && j.counts) { COUNTS = j; if (S.home) renderReco(); } }).catch(() => {});
+const sggTerm = sgg => { const m = sgg.match(/^.+시(.+구)$/); return m ? m[1] : sgg; };
+function areaSggs() {
+  const m = new Map();
+  if (S.home) m.set(S.home.sido + '|' + S.home.sgg, S.home);
+  for (const d of dongsInRadius()) if (!m.has(d.sido + '|' + d.sgg)) m.set(d.sido + '|' + d.sgg, d);
+  return [...m.entries()].map(([key, d]) => ({ key, sgg: d.sgg, term: sggTerm(d.sgg) }));
+}
+const sggCount = (key, jid) => COUNTS?.counts?.[key]?.[jid];
+function areaCount(jid) {
+  if (!COUNTS) return null;
+  let n = 0, known = false;
+  for (const a of areaSggs()) { const v = sggCount(a.key, jid); if (v != null) { n += v; known = true; } }
+  return known ? n : null;
+}
+
 const sggLabel = s => s.replace(/^(.+시)(.+구)$/, '$1 $2');
 // 검색용 동 이름: 역삼1동 → 역삼동, 종로1·2·3·4가동 → 종로동
 const searchDong = d => d.replace(/제?[\d·.,]+(가)?동$/, '동');
@@ -200,8 +219,9 @@ let map, layer;
 function initMap() {
   if (!window.L) { $('#map').innerHTML = '<p class="hint" style="padding:16px">지도를 불러오지 못했어요 (인터넷 연결 확인). 검색·추천은 그대로 쓸 수 있어요.</p>'; return; }
   map = L.map('map', { zoomControl: true, attributionControl: true }).setView([37.5, 127.0], 10);
-  // OSM 공식 타일은 파일로 연 페이지(file://)를 막고, CARTO는 키가 필요해서 Esri 무료 지도 사용
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: '지도 © Esri' }).addTo(map);
+  // 웹 주소(https)에서는 OSM 지도(한국 18단계까지 자세함). 파일로 열면 OSM이 막아서 Esri 사용 — Esri는 한국이 13단계까지라 그 이상은 확대해서 보여 줌
+  if (location.protocol === 'https:') L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  else L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, maxNativeZoom: 13, attribution: '지도 © Esri' }).addTo(map);
   layer = L.layerGroup().addTo(map);
   map.on('click', e => {
     const d = nearestDong({ lat: e.latlng.lat, lng: e.latlng.lng });
@@ -266,7 +286,8 @@ function rankJobs() {
     let fit = hit / j.times.length;
     if (S.stage === 'teen' && j.times.length === 1 && j.times[0] === 'night') fit = 0;
     const like = S.jobs.includes(j.id);
-    return { j, fit, like, score: fit + (like ? 1.2 : 0) };
+    const cnt = j.kw ? areaCount(j.id) : null, none = cnt === 0;
+    return { j, fit, like, cnt, none, score: none ? -1 : fit + (like ? 1.2 : 0) };
   }).sort((a, b) => b.score - a.score);
 }
 function renderReco() {
@@ -276,20 +297,24 @@ function renderReco() {
   $('#collegeCard').style.display = S.stage === 'teen' ? 'block' : 'none';
   if (!has) return;
   const ranked = rankJobs();
-  if (!S.picked || !ranked.find(r => r.j.id === S.picked)) S.picked = ranked.find(r => r.j.kw)?.j.id;
-  $('#jobReco').innerHTML = ranked.map(({ j, fit, like }) => {
-    const cls = fit >= 0.5 ? 'hi' : fit > 0 ? 'mid' : 'lo';
-    const lbl = fit >= 0.5 ? '시간 잘 맞아요' : fit > 0 ? '조금 맞아요' : '시간 안 맞음';
-    return `<div class="job ${j.id === S.picked ? 'on' : ''}" data-job="${j.id}">
+  const cur = ranked.find(r => r.j.id === S.picked);
+  if (!cur || cur.none) S.picked = (ranked.find(r => r.j.kw && !r.none) || ranked[0])?.j.id;
+  $('#jobReco').innerHTML = ranked.map(({ j, fit, like, cnt, none }) => {
+    const cls = none ? 'lo' : fit >= 0.5 ? 'hi' : fit > 0 ? 'mid' : 'lo';
+    const lbl = none ? '공고 없음' : fit >= 0.5 ? '시간 잘 맞아요' : fit > 0 ? '조금 맞아요' : '시간 안 맞음';
+    return `<div class="job ${j.id === S.picked ? 'on' : ''} ${none ? 'none' : ''}" data-job="${j.id}">
       <div class="ic">${j.icon}</div>
-      <div><b>${esc(j.name)}</b>${like ? ' <small style="color:var(--pt)">♥ 관심</small>' : ''}<p>${esc(j.good)}</p><p class="care">⚠ ${esc(j.care)}</p></div>
+      <div><b>${esc(j.name)}</b>${like ? ' <small style="color:var(--pt)">♥ 관심</small>' : ''}${cnt ? ` <small class="cnt">공고 ${cnt.toLocaleString()}건</small>` : ''}
+      ${none ? '<p>지금 이 범위에는 올라온 공고가 없어요. 반경을 넓혀 보세요.</p>' : `<p>${esc(j.good)}</p><p class="care">⚠ ${esc(j.care)}</p>`}</div>
       <span class="fit ${cls}">${lbl}</span></div>`;
   }).join('');
+  $('#countNote').textContent = COUNTS ? `공고 수: 반경 안 시·구의 알바몬 검색 결과 (${COUNTS.updated} 기준, 매일 새벽 갱신)` : '';
   $$('#placeSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === S.placeK));
   renderPlaces();
 }
 $('#jobReco').addEventListener('click', e => {
   const c = e.target.closest('.job'); if (!c) return;
+  if (c.classList.contains('none')) { toast('이 범위에는 지금 공고가 없어요'); return; }
   S.picked = c.dataset.job; save();
   $$('#jobReco .job').forEach(x => x.classList.toggle('on', x === c));
   renderPlaces();
@@ -320,7 +345,13 @@ function renderPlaces(more) {
     return;
   }
   const kw = job ? job.kw : '';
-  $('#placeList').innerHTML = ok.slice(0, placeLimit).map(({ p, c }) => {
+  const wide = areaSggs().slice(0, 8).map(a => {
+    const n = job ? sggCount(a.key, job.id) : null;
+    if (n === 0) return '';
+    return `<a class="ghost" target="_blank" rel="noopener" href="${LINKS.albamon((a.term + ' ' + kw).trim())}">${esc(a.term)}${n != null ? ` <b>${n.toLocaleString()}건</b>` : ''}</a>`;
+  }).join('');
+  const wideBox = wide ? `<div class="wide"><small>시·구 전체에서 넓게 찾기 (알바몬)</small><div class="btns">${wide}</div></div>` : '';
+  $('#placeList').innerHTML = wideBox + ok.slice(0, placeLimit).map(({ p, c }) => {
     const q = (p.kwArea + ' ' + kw).trim();
     const opts = ['walk', 'subway', 'bus'].filter(m => c.opts[m] != null && S.modes.includes(m))
       .map(m => `<span class="${m === c.best.mode ? 'best' : ''}">${MODE_ICON[m]} ${MODE_NAME[m]} 약 ${c.opts[m]}분</span>`).join('');
